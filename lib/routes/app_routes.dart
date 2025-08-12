@@ -34,8 +34,8 @@ final GoRouter router = GoRouter(
         builder: (context, state) => const IssueScreen(),
       ),
       GoRoute(
-        path: '/librery',
-        name: 'librery',
+        path: '/library',
+        name: 'library',
         builder: (context, state) => const LibraryScreen(),
       ),
       GoRoute(

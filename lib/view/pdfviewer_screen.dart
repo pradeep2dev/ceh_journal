@@ -21,32 +21,20 @@ class PdfViewerScreen extends StatefulWidget {
 }
 
 class _PdfViewerScreenState extends State<PdfViewerScreen> {
-  bool _isLoading = true;
-  int _totalPages = 0;
-  int _currentPage = 0;
-  
-  void verifyFileExists() {
+
+  @override
+  void initState() {
+    super.initState();
     final file = File(widget.path);
     if (!file.existsSync()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("PDF file not found")),
         );
-        if (GoRouter.of(context).canPop()) {
-          context.pop();
-        } else {
-          context.go('/bottomnavbar');
-        }
       });
     }
   }
 
-
-  @override
-  void initState() {
-    super.initState();
-    verifyFileExists();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,12 +49,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white,),
           onPressed: () {
-            if (GoRouter.of(context).canPop()) {
-              context.pop();
-            } else {
-              context.go('/bottomnavbar');
-            }
+            pdfProvider.closePdf();
+            context.goNamed('bottomnavbar');
           }
+
         ),
         actions: [
           IconButton(
@@ -75,50 +61,41 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             onPressed: () {
               pdfProvider.savePdf(widget.path, widget.title, context);
             },
-          ),
+          )
         ],
       ),
       body: Stack(
-        children: [
-          PDFView(
-            key: ValueKey(widget.path),
-            filePath: widget.path,
-            enableSwipe: true,
-            swipeHorizontal: false,
-            autoSpacing: true,
-            pageFling: true,
-            onRender: (pages) {
-              setState(() {
-                _isLoading = false;
-                _totalPages = pages!;
-              });
-            },
-            onError: (error) {
-              setState(() {
-                _isLoading = false;
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text("Error: $error")),
-              );
-            },
-            onPageChanged: (page, total) {
-              setState(() {
-                _currentPage = page!;
-              });
-            },
-          ),
-          if (_isLoading)
-            const Center(
-              child: CircularProgressIndicator(),
+          children: [
+            PDFView(
+              key: ValueKey(widget.path),
+              filePath: widget.path,
+              onViewCreated: pdfProvider.setController,
+              onRender: pdfProvider.onRender,
+              onPageChanged: pdfProvider.onPageChanged,
+              enableSwipe: true,
+              swipeHorizontal: false,
+              autoSpacing: true,
+              pageFling: true,
+              onError: (error) {
+                pdfProvider.onError();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text("Error: $error")),
+                );
+              },
             ),
-        ],
-      ),
-      bottomNavigationBar: _isLoading ? null : Container(
+            if (pdfProvider.isLoading)
+              const Center(
+                child: CircularProgressIndicator(),
+              ),
+
+          ],
+        ),
+      bottomNavigationBar: pdfProvider.isLoading ? null : Container(
         height: 40,
         color: Colors.grey[300],
         child: Center(
           child: Text(
-            'Page ${_currentPage + 1} of $_totalPages',
+            'Page ${pdfProvider.currentPage + 1} of ${pdfProvider.totalPages}',
             style: const TextStyle(fontSize: 16),
           ),
         ),

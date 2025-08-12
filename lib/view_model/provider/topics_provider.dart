@@ -29,8 +29,10 @@ class TopicProvider extends ChangeNotifier {
           onNavigationRequest: (NavigationRequest request) {
             print("URL requested 😂😂  : ${request.url}");
             if (request.url.toLowerCase().endsWith(".pdf")) {
+              print('pdf url catched');
               Provider.of<PdfProvider>(context, listen: false)
                   .handlePdf(request.url, context);
+              print('handle pdf called');
               return NavigationDecision.prevent;
             }
             return NavigationDecision.navigate;
